@@ -22,6 +22,8 @@ interface Props {
   className?: string;
   style?: CSSProperties;
   title?: string;
+  /** Hide strap and lugs (for the caseback anatomy view). */
+  bare?: boolean;
 }
 
 function lum(hex: string) {
@@ -51,7 +53,7 @@ const polar = (cx: number, cy: number, r: number, deg: number) => {
   return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
 };
 
-export function WatchArt({ watch, dial, strap, brand, view = 'dial', live, className, style, title }: Props) {
+export function WatchArt({ watch, dial, strap, brand, view = 'dial', live, className, style, title, bare }: Props) {
   const uid = useId().replace(/:/g, '');
   const id = (s: string) => `${uid}-${s}`;
   const C = 200;
@@ -409,10 +411,22 @@ export function WatchArt({ watch, dial, strap, brand, view = 'dial', live, class
 
       {/* strap */}
       <g filter={wrist ? undefined : `url(#${id('shadow')})`}>
-        <rect x={C - strapW / 2} y={wrist ? C - 200 : -10} width={strapW} height={wrist ? 400 : 420} rx={strapW * 0.14} fill={strap} />
-        <rect x={C - strapW / 2} y={wrist ? C - 200 : -10} width={strapW} height={wrist ? 400 : 420} rx={strapW * 0.14} fill={`url(#${id('strap')})`} />
-        {/* lugs */}
-        <rect x={C - strapW / 2 - 4} y={C - l2l / 2} width={strapW + 8} height={l2l} rx={14} fill={`url(#${id('case')})`} />
+        {!bare && (
+          <>
+            <rect x={C - strapW / 2} y={wrist ? C - 200 : -10} width={strapW} height={wrist ? 400 : 420} rx={strapW * 0.14} fill={strap} />
+            <rect x={C - strapW / 2} y={wrist ? C - 200 : -10} width={strapW} height={wrist ? 400 : 420} rx={strapW * 0.14} fill={`url(#${id('strap')})`} />
+            {/* lug horns */}
+            {[-1, 1].map((sx) =>
+              [-1, 1].map((sy) => {
+                const hw = R * 0.22;
+                const x = sx < 0 ? C - strapW / 2 - 6 : C + strapW / 2 + 6 - hw;
+                const h = l2l / 2 - R * 0.55;
+                const y = sy < 0 ? C - l2l / 2 : C + R * 0.55;
+                return <rect key={`${sx}${sy}`} x={x} y={y} width={hw} height={h} rx={hw * 0.42} fill={`url(#${id('case')})`} />;
+              }),
+            )}
+          </>
+        )}
         {/* crown */}
         <rect x={C + R - 2} y={C - R * 0.11} width={R * 0.14} height={R * 0.22} rx={3} fill={`url(#${id('case')})`} />
         {face}

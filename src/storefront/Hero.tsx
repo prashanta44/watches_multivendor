@@ -18,7 +18,9 @@ export function Hero() {
         <div className="hero__copy">
           <p className="eyebrow">{vendorCount} independent ateliers · One collective</p>
           <h1 id="hero-title" className="display">
-            Made slowly, <em>by hand.</em>
+            Made slowly,
+            <br />
+            <em>by hand.</em>
             <br />
             Worn by anyone.
           </h1>

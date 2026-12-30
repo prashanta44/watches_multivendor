@@ -1,5 +1,5 @@
 import { StatusBadge, VendorBadge } from '../components/common';
-import { formatINR, formatNum } from '../lib/format';
+import { formatINR, formatNum, plural } from '../lib/format';
 import { navigate } from '../lib/router';
 import { selectScopedOrders, selectScopedWatches, useStore } from '../store/store';
 import { platformMetrics, vendorMetrics } from './metrics';
@@ -27,7 +27,7 @@ export function Overview() {
       <div className="office-section">
         <SectionHead title="Platform overview" sub="All ateliers, all orders. Figures exclude GST and cancelled parcels." />
         <div className="kpis">
-          <Kpi label="GMV" value={formatINR(m.gmv)} note={`${formatNum(m.units)} units sold`} />
+          <Kpi label="GMV" value={formatINR(m.gmv)} note={`${plural(m.units, 'unit')} sold`} />
           <Kpi label="Platform commission" value={formatINR(m.commission)} note="At each atelier’s rate" />
           <Kpi label="Orders" value={formatNum(m.orders)} note={`${m.openSubOrders} sub-orders open`} />
           <Kpi label="Active ateliers" value={`${m.activeVendors} / ${vendors.length}`} />
@@ -54,7 +54,7 @@ export function Overview() {
                       <span style={{ width: `${(p.revenue / max) * 100}%`, background: p.vendor.accent }} />
                     </div>
                     <p className="muted bars__meta num">
-                      {p.subOrders} sub-orders · {p.units} units · {p.skus} SKUs · {p.vendor.commissionPct}% commission
+                      {plural(p.subOrders, 'sub-order')} · {plural(p.units, 'unit')} · {plural(p.skus, 'SKU')} · {p.vendor.commissionPct}% commission
                       {p.vendor.status === 'paused' && ' · paused'}
                     </p>
                   </li>
@@ -76,7 +76,7 @@ export function Overview() {
     <div className="office-section">
       <SectionHead title={`${vendor?.name} overview`} sub="Only your atelier’s SKUs and sub-orders are visible in this workspace." />
       <div className="kpis">
-        <Kpi label="Revenue" value={formatINR(vm.revenue)} note={`${vm.units} units`} />
+        <Kpi label="Revenue" value={formatINR(vm.revenue)} note={plural(vm.units, 'unit')} />
         <Kpi label="Estimated payout" value={formatINR(payout)} note={`After ${vendor?.commissionPct}% platform commission`} />
         <Kpi label="Sub-orders" value={formatNum(vm.subOrders)} note={`${vm.open} open`} />
         <Kpi label="Avg. parcel value" value={formatINR(vm.subOrders ? vm.revenue / vm.subOrders : 0)} />

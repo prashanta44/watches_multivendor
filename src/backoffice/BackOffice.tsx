@@ -53,13 +53,13 @@ export function BackOffice() {
         </div>
         <div className="office-header__actions">
           {isAdmin && (
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setConfirmReset(true)}>
+            <button type="button" className="btn btn--ghost btn--sm" aria-label="Reset demo data" onClick={() => setConfirmReset(true)}>
               <Icon name="reset" size={16} /> <span className="hide-sm">Reset demo data</span>
             </button>
           )}
           <ThemeToggle />
           <RoleSwitcher variant="office" />
-          <button type="button" className="btn btn--primary btn--sm" onClick={exit}>
+          <button type="button" className="btn btn--primary btn--sm" aria-label="Exit to storefront" title="Exit to storefront" onClick={exit}>
             <Icon name="exit" size={16} /> <span className="hide-sm">Exit to storefront</span>
           </button>
         </div>

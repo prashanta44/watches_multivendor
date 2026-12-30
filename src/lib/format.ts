@@ -6,6 +6,8 @@ export const formatINR = (n: number) => inr.format(Math.round(n));
 export const formatNum = (n: number) => num.format(n);
 export const formatDate = (t: number) => date.format(new Date(t));
 
+export const plural = (n: number, one: string, many = `${one}s`) => `${formatNum(n)} ${n === 1 ? one : many}`;
+
 export const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
 export function slugify(text: string) {

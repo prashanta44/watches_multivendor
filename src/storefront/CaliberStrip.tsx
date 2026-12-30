@@ -29,7 +29,7 @@ export function CaliberStrip() {
         <div className="container caliber__grid">
           <div className="caliber__visual" aria-hidden="true">
             <div className="caliber__rotor">
-              <WatchArt watch={{ ...w, movement: 'Automatic' }} dial="#2a2724" strap="transparent" view="caseback" live />
+              <WatchArt watch={{ ...w, movement: 'Automatic' }} dial="#2a2724" strap="transparent" view="caseback" live bare />
             </div>
             <div className="caliber__ring" />
           </div>

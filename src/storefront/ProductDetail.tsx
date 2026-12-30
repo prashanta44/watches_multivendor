@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon, SwatchPicker, VendorBadge } from '../components/common';
 import { WatchMedia, type ArtView } from '../components/WatchArt';
 import { cx, formatINR, isFinePointer, prefersReducedMotion } from '../lib/format';
@@ -30,9 +30,9 @@ export function ProductDetail({ id }: { id: string }) {
 
   useEffect(() => {
     setMorphId(id);
-    document.title = watch ? `${watch.title} Â· ${vendor?.name} â€” Horae Collective` : 'Watch not found â€” Horae Collective';
+    document.title = watch ? `${watch.title} · ${vendor?.name} — Horae Collective` : 'Watch not found — Horae Collective';
     return () => {
-      document.title = 'Horae Collective â€” Independent Watch Ateliers';
+      document.title = 'Horae Collective — Independent Watch Ateliers';
     };
   }, [id, watch, vendor]);
 
@@ -135,7 +135,7 @@ export function ProductDetail({ id }: { id: string }) {
           <h1 className="display-md">{watch.title}</h1>
           <p className="detail__price num">{formatINR(watch.priceINR)}</p>
           <p className="muted detail__sub num">
-            {watch.caseMm} mm Â· {watch.movement} Â· {watch.waterResistanceM} m Â· {watch.category}
+            {watch.caseMm} mm · {watch.movement} · {watch.waterResistanceM} m · {watch.category}
           </p>
           <p className="detail__desc">{watch.description}</p>
 

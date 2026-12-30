@@ -50,10 +50,16 @@ export function Cursor() {
       if (!raf) raf = requestAnimationFrame(loop);
     };
     const onLeave = () => (el.dataset.state = 'hidden');
+    // Hide immediately when a drawer/modal opens, even if the pointer has not moved.
+    const mo = new MutationObserver(() => {
+      if (document.body.dataset.overlay === 'open') el.dataset.state = 'hidden';
+    });
+    mo.observe(document.body, { attributes: true, attributeFilter: ['data-overlay'] });
 
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
     return () => {
+      mo.disconnect();
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
       cancelAnimationFrame(raf);
