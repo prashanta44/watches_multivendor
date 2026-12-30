@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ConfirmDialog, Icon, VendorBadge } from '../components/common';
-import { WatchMedia } from '../components/WatchArt';
+import { WatchPhoto } from '../components/Photo';
 import type { Watch } from '../data/types';
 import { cx, formatINR } from '../lib/format';
 import { actions, selectScopedWatches, useStore } from '../store/store';
@@ -94,7 +94,7 @@ export function WatchesTable() {
                   <td data-label="Watch">
                     <div className="cell-watch">
                       <span className="cell-watch__thumb">
-                        <WatchMedia watch={w} image={w.image} dial={w.dials[0]?.color ?? '#ddd'} strap={w.straps[0]?.color ?? '#333'} alt="" />
+                        <WatchPhoto watch={w} ratio="1 / 1" sizes="44px" alt="" />
                       </span>
                       <span>
                         <strong>{w.title}</strong>

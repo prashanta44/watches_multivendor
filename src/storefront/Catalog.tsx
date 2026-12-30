@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon, VendorBadge } from '../components/common';
-import { WatchMedia } from '../components/WatchArt';
+import { WatchPhoto } from '../components/Photo';
 import { CATEGORIES, MOVEMENTS, type Category, type Movement, type Vendor, type Watch } from '../data/types';
 import { cx, formatINR } from '../lib/format';
 import { getMorphId, MORPH_NAME, tagMorph, useReveal } from '../lib/motion';
@@ -254,14 +254,9 @@ export function ProductCard({ watch, vendor }: { watch: Watch; vendor?: Vendor }
           data-morph
           style={{ viewTransitionName: getMorphId() === watch.id ? MORPH_NAME : undefined }}
         >
-          <WatchMedia
-            watch={watch}
-            image={watch.image}
-            dial={watch.dials[0].color}
-            strap={watch.straps[0].color}
-            brand={vendor?.name.split(' ')[0]}
-            alt={`${watch.title} by ${vendor?.name ?? 'atelier'}`}
-          />
+          {/* Hover/focus crossfades to a second angle (fine pointers; static on touch). */}
+          <WatchPhoto watch={watch} className="card__photo card__photo--front" sizes="(max-width: 520px) 46vw, (max-width: 1100px) 30vw, 22vw" alt={`${watch.title} by ${vendor?.name ?? 'atelier'}`} />
+          <WatchPhoto watch={{ ...watch, image: undefined }} angle="alt" className="card__photo card__photo--alt" sizes="(max-width: 520px) 46vw, (max-width: 1100px) 30vw, 22vw" alt="" />
           {watch.drop && available && <span className="drop-tag">{watch.drop}</span>}
           {!available && <span className="soldout-tag">Sold out</span>}
         </div>

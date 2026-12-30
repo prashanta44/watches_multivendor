@@ -11,3 +11,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Dev only: check every file in the media manifest once at boot.
+if (import.meta.env.DEV) {
+  void import('./components/Photo').then((m) => m.verifyManifest());
+}

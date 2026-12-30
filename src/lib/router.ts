@@ -50,9 +50,19 @@ export function match(pattern: string, p: string): Record<string, string> | null
   return params;
 }
 
+/**
+ * Route changes run inside a View Transition tagged `data-vt="route"`, so CSS can
+ * play a Fiddle-style curtain: the old page lifts away, the new one wipes up from
+ * the bottom, the header stays put and a shared `watch-hero` element morphs.
+ */
 function runTransition(fn: () => void, useVT = true) {
   if (useVT && document.startViewTransition && !prefersReducedMotion()) {
-    document.startViewTransition(() => flushSync(fn));
+    const root = document.documentElement;
+    root.dataset.vt = 'route';
+    const t = document.startViewTransition(() => flushSync(fn));
+    t.finished.finally(() => {
+      if (root.dataset.vt === 'route') delete root.dataset.vt;
+    });
   } else {
     fn();
   }

@@ -25,13 +25,14 @@ Try the role switcher (top-right): **Guest → Demo Customer → Demo Vendor (pi
 | Router | `src/lib/router.ts` | Small hash router with its own store, so navigation can be flushed synchronously inside `document.startViewTransition` |
 | Pricing | `src/lib/pricing.ts` | Groups the bag by vendor. Shipping is per atelier parcel (free from ₹50,000), GST is 18%, and the promo is 10% |
 | Motion | `src/lib/motion.ts` | Theme iris, shared-element tagging, reveal, parallax, scroll progress, magnetic, fly-to-bag, focus trap |
-| Art | `src/components/WatchArt.tsx` | Procedural SVG watches (dial, caseback, lume, to-scale wrist view). A photo URL or upload replaces the dial view and falls back here if it fails to load |
+| Media manifest | `src/data/media.ts` | 26 real photographs (Wikimedia Commons, open licences) with alt text, focal points, dimensions and credits. Each SKU has four angle slots (front, alt, movement, wrist), plus category, vendor, hero and section slots. `photoChain()` builds the fallback order |
+| Photo | `src/components/Photo.tsx` | Aspect-ratio lock, lazy loading with async decode, `srcset` at 800/1600 w, focal `object-position`, a photo-to-photo fallback on `onError`, a `console.warn` in dev for every failed source, and a boot-time manifest check in dev |
 
 ### Role-isolation routing and state plan
 
 ```
 App (root)
- ├─ session.role ∈ {guest, customer}  →  <Storefront/>  (header, hero, rail, caliber, catalog, bag drawer, cursor)
+ ├─ session.role ∈ {guest, customer}  →  <Storefront/>  (header, 7 home sections, bag drawer, cursor)
  └─ session.role ∈ {admin, vendor}    →  <BackOffice/>  (own header + nav; storefront tree is NOT mounted)
 ```
 
@@ -41,6 +42,18 @@ App (root)
 * **Sub-orders.** Each order is split into one `SubOrder` per vendor with its own status. Vendors see and update only their own sub-orders, with other ateliers' lines removed. The admin can update any of them.
 * **Sync.** Sold-out toggles, pausing a vendor and status changes write to the store and show up in the storefront and order history immediately, including in other open tabs.
 * `BackOffice` is keyed on `role:vendorId`, so switching ateliers remounts it with clean local state.
+
+### Home: seven sections, seven motion roles
+
+| | Section | Component | Distinct animation |
+| --- | --- | --- | --- |
+| a | Interactive hero | `Hero` | Layered photo plate with lerped 3D pointer orbit (`useOrbit`), a specular highlight that follows the pointer, a periodic glass sweep, a depth shadow and parallax chips. The angle switcher (Front / 3/4 / Caseback / Strap) cross-fades photos. The headline reveals line by line with clip-path |
+| b | Atelier drop rail | `VendorRail` | Pinned and scroll-scrubbed sideways. Scroll velocity drives `--vel`, which tilts and skews the cards before they settle back |
+| c | Calibre + unisex sizing | `CaliberSizing` | Pinned in two phases. First, movement macros cross-fade through three stages with measured hotspots. Then scroll scrubs case size from 34 to 42 mm over a wrist photo, with estimated lug-to-lug, a fit verdict and nearby SKUs. The slider and wrist chips take over |
+| d | Catalog | `Catalog` | Staggered entry, and a hover/focus crossfade from the front photo to an alternate angle |
+| e | Heritage vs. Modern | `HeritageModern` | Pinned split screen: a clip-path curtain wipes Modern in to the centre line, an iris opens on a movement medallion, then the copy rises |
+| f | Collector trust | `TrustStrip` | Count-up stats derived from store data, staggered pillars and a pausable atelier marquee |
+| g | Footer | `Footer` | Minimal editorial type, underline-grow links and photo credits |
 
 ## 2. Theme tokens
 
@@ -62,21 +75,32 @@ Text pairs target WCAG AA (4.5:1 or better) on their surfaces in both modes. The
 
 | Effect | Where | Technique | Reduced motion |
 | --- | --- | --- | --- |
-| Macro dial parallax | Hero | rAF scroll → `translate3d` + `scale` | off |
-| Live seconds hand / balance | Hero, detail, caliber | CSS `steps()` rotation | static |
-| Pinned atelier drop rail | `VendorRail` | Sticky section; vertical scroll → horizontal `translate3d` (≥900 px, hover devices) | native scroll-snap row |
-| Pinned caliber anatomy | `CaliberStrip` | Sticky; scroll progress `--p` rotates the movement and steps through 5 parts | static list |
+| Pointer orbit + specular | Hero | `useOrbit` lerps the pointer (ease 0.085) into `--rx/--ry/--px/--py/--gx/--gy`. Layers read them at different depths | flat plate, no sweep; off on touch too |
+| Clip-path headline | Hero | Per-line `clip-path: inset()` plus inner `translateY`, staggered by `--d` | visible |
+| Pinned drop rail + velocity tilt | `VendorRail` | Sticky; vertical scroll becomes horizontal `translate3d`. `createVelocity()` sets `--vel` for `rotateY`/`skewX` | native scroll-snap row, no tilt |
+| Pinned calibre → sizing | `CaliberSizing` | Scroll progress `--p` picks the stage, then scrubs the mm value. The ring width animates with a spring curve | both panels static and usable |
+| Curtain + iris | `HeritageModern` | `clip-path: inset()` and `circle()` computed from `--p` with CSS `clamp()` | static 50/50 split |
+| Count-up + marquee | `TrustStrip` | `useCountUp` (IntersectionObserver plus cubic ease-out). CSS marquee pauses on hover | final numbers, wrapped list |
+| Route curtain (Fiddle-style) | Router | `data-vt="route"`: the old page lifts and dims, the new page wipes up with `clip-path`, and the header (`view-transition-name: store-header`) swaps in place | plain swap |
+| Drawer stagger | Bag | Panel slides in, then groups and footer rise with a stagger (`--i`) | instant |
 | Staggered grid reveals | Catalog, rail, related | `IntersectionObserver` + `--stagger` delay | visible immediately |
 | Active-pill tracking | Category pills | Indicator `transform`/`width` follows the active pill | instant |
 | Shared-element morph | Card → detail | `view-transition-name: watch-hero` set on the clicked card, matching the gallery stage | plain swap |
-| Fly-to-bag arc | Add to bag | WAAPI on a cloned SVG along a sampled quadratic Bézier, then a bag bump | bump only |
+| Fly-to-bag arc | Add to bag | WAAPI on a cloned photo along a sampled quadratic Bézier, then a bag bump | bump only |
 | Magnetic CTAs | Hero, Add to bag | Pointer offset → `translate3d` (fine pointers only) | off |
 | Glass sheen | `.glass`, `.glass-sheen` | Clipped `::after` gradient sweep on hover/focus | instant |
-| Custom cursor ("View", "Inspect") | Storefront only | Lerp-followed fixed element | no lag |
-| Dial inspect zoom | Detail gallery | `transform-origin` follows the pointer, scale 1.9 | off |
+| Context cursor ("Orbit", "Atelier", "View", "Inspect") | Storefront only | Spring physics (stiffness 0.16, damping 0.72), with the ring stretched along velocity. Labels come from `[data-cursor]` and are tinted per context | no lag, no stretch |
+| Photo inspect zoom | Detail gallery | `transform-origin` follows the pointer, scale 1.9 | off |
 | Drawer / modal | Bag, dialogs | `transform` slide / pop | instant |
 
-Only `transform` and `opacity` are animated on the main paths. The cursor is disabled on touch and coarse pointers, over inputs, selects and textareas, and whenever a drawer or modal is open. It is never mounted in the back-office.
+Only `transform`, `opacity` and `clip-path` are animated on the main paths. The cursor is disabled on touch and coarse pointers, over inputs, selects, textareas, drawers, modals and dialogs, and whenever `body[data-overlay]` is set. It is never mounted in the back-office: `App` renders the storefront or the office, never both.
+
+## Photography
+
+* **Real photos only.** No illustrated or procedural watch art remains, and E2E asserts there are no non-icon SVGs in `main`. Every image is a real photograph, self-hosted as WebP in `public/media/<key>-{800,1600}.webp` (never upscaled). The Wikimedia original is the remote fallback.
+* **Fallback order** (`photoChain`): the vendor's own upload or URL, then the manifest photo locally, then remotely, then the category photo, then the global photo. Each failure logs `[media] Failed to load …` in dev. If every source fails, the aspect-locked frame stays in place (with `role="img"` and the alt text) instead of a broken-image icon.
+* **Brand hygiene.** The ateliers are fictional, so photos showing real brand names are excluded, or have the dial mark blurred (`edited` in the manifest). Edited photos never fall back to the original remote file.
+* **Honesty.** The photos are editorial stand-ins, not the listed SKUs. Dial and strap swatches change the product data, not the photo. The hero angles come from different real watches. Credits and licences (CC0, CC BY, CC BY-SA, with adaptations noted) are listed at `#/credits`, linked from the footer.
 
 ## 4. Accessibility and responsive
 
@@ -91,17 +115,20 @@ Only `transform` and `opacity` are animated on the main paths. The cursor is dis
 ```
 index.html                    pre-paint theme script, fonts
 playwright.config.ts          desktop 1440 + mobile 390 projects
-tests/e2e.spec.ts             isolation, vendor scope, sold-out sync, checkout, focus trap
+tests/e2e.spec.ts             isolation, vendor scope, sold-out sync, checkout, focus trap,
+                              zero broken images, hero angles, desktop orbit + cursor, reduced motion
+public/media/                 26 photos × 800/1600 w WebP
 src/
   main.tsx  App.tsx           root role switch + route guards
-  data/      types.ts seed.ts
+  data/      types.ts seed.ts media.ts (photo manifest)
   store/     store.ts         state, persistence, RBAC guards, actions, selectors
   lib/       router.ts motion.ts pricing.ts format.ts toast.ts
   components/
              common.tsx       Icon, ThemeToggle, RoleSwitcher, Modal, ConfirmDialog, Toasts, badges, swatches
-             WatchArt.tsx     procedural watch renders + photo fallback
+             Photo.tsx        Photo / WatchPhoto / KeyPhoto, fallback chain, dev manifest check
   storefront/
-             Storefront.tsx Header.tsx Hero.tsx VendorRail.tsx CaliberStrip.tsx
+             Storefront.tsx Header.tsx (+Footer) Hero.tsx VendorRail.tsx CaliberSizing.tsx
+             HeritageModern.tsx TrustStrip.tsx Credits.tsx
              Catalog.tsx ProductDetail.tsx BagDrawer.tsx Checkout.tsx OrderHistory.tsx Cursor.tsx
   backoffice/
              BackOffice.tsx Overview.tsx WatchesTable.tsx WatchForm.tsx
@@ -130,7 +157,9 @@ src/
 
 **Media**
 - [ ] Replace data-URL uploads with signed direct uploads to S3, R2 or GCS. Serve through a CDN with an image service (Cloudinary, imgix, Vercel or Cloudflare Images): AVIF/WebP, responsive `srcset`, a blur placeholder, and an EXIF strip.
-- [ ] Validate MIME type and size server-side, run a malware scan, and keep the procedural art as the fallback.
+- [ ] Validate MIME type and size server-side, and run a malware scan. Keep the manifest photo as the fallback.
+- [ ] Replace the editorial stand-ins with owned, cleared product photography of each SKU at every angle (front, 3/4, caseback, strap, wrist). Keep `media.ts` as the slot map, but point it at the CDN.
+- [ ] Send the dev `[media]` warnings to telemetry (for example Sentry) in production, and add a CI check that every manifest key resolves.
 
 **Quality and operations**
 - [ ] Extend E2E (Playwright) to cover cross-browser runs (WebKit, Firefox), axe-core accessibility scans in both themes, visual regression at 390, 768 and 1440, and a reduced-motion project.

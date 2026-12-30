@@ -85,21 +85,75 @@ export function Header({ onOpenBag }: { onOpenBag: () => void }) {
   );
 }
 
+/** (g) Minimal editorial footer. */
 export function Footer() {
+  const vendors = useStore((s) => s.vendors.filter((v) => v.status === 'active'));
+  const jump = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    const go = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    if (location.hash.replace('#', '') !== '/' && location.hash !== '') {
+      navigate('/', { transition: false });
+      requestAnimationFrame(() => requestAnimationFrame(go));
+    } else go();
+  };
   return (
     <footer className="store-footer">
-      <div className="container store-footer__inner">
-        <div>
-          <p className="wordmark__text">
-            Horae <em>Collective</em>
-          </p>
-          <p className="muted">Five independent ateliers, one unisex marketplace. This is a prototype: every order, payment and atelier is fictional.</p>
+      <div className="container">
+        <p className="store-footer__line">
+          Time, kept <em>by hand.</em>
+        </p>
+        <div className="store-footer__cols">
+          <div>
+            <p className="store-footer__head">Collective</p>
+            <ul>
+              <li>
+                <a href="#collection" onClick={jump('collection')}>
+                  The collection
+                </a>
+              </li>
+              <li>
+                <a href="#ateliers" onClick={jump('ateliers')}>
+                  Atelier drops
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#/credits"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/credits');
+                  }}
+                >
+                  Photo credits
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <p className="store-footer__head">Ateliers</p>
+            <ul>
+              {vendors.map((v) => (
+                <li key={v.id}>
+                  {v.name} <span className="muted">· {v.city}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="store-footer__head">Good to know</p>
+            <ul>
+              <li>Prices in INR. GST is added at checkout.</li>
+              <li>Each atelier ships its own parcel.</li>
+              <li>Try promo code HORAE10.</li>
+            </ul>
+          </div>
         </div>
-        <ul className="store-footer__meta">
-          <li>Prices in INR, including GST at checkout</li>
-          <li>Each atelier ships its own parcel</li>
-          <li>Try promo code HORAE10</li>
-        </ul>
+        <div className="store-footer__base">
+          <span className="wordmark__text">
+            Horae <em>Collective</em>
+          </span>
+          <span className="muted small">This is a prototype. Every atelier, order and payment is fictional. Photography: Wikimedia Commons, under open licences.</span>
+        </div>
       </div>
     </footer>
   );

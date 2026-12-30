@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, SwatchPicker, VendorBadge } from '../components/common';
-import { WatchMedia, type ArtView } from '../components/WatchArt';
+import { WatchPhoto } from '../components/Photo';
+import type { Angle } from '../data/media';
 import { cx, formatINR, isFinePointer, prefersReducedMotion } from '../lib/format';
 import { flyToBag, MORPH_NAME, setMorphId, useMagnetic, useReveal } from '../lib/motion';
 import { isPurchasable } from '../lib/pricing';
@@ -8,10 +9,11 @@ import { navigate } from '../lib/router';
 import { actions, selectStorefrontWatches, useStore } from '../store/store';
 import { ProductCard } from './Catalog';
 
-const VIEWS: { id: ArtView; label: string }[] = [
-  { id: 'dial', label: 'Dial' },
-  { id: 'caseback', label: 'Caseback' },
-  { id: 'lume', label: 'Lume' },
+/** Gallery slots. All of them are real photographs from the media manifest. */
+const VIEWS: { id: Angle; label: string }[] = [
+  { id: 'front', label: 'Front' },
+  { id: 'alt', label: 'Angle' },
+  { id: 'movement', label: 'Movement' },
   { id: 'wrist', label: 'On the wrist' },
 ];
 
@@ -19,7 +21,7 @@ export function ProductDetail({ id }: { id: string }) {
   const watch = useStore((s) => selectStorefrontWatches(s).find((w) => w.id === id));
   const vendor = useStore((s) => s.vendors.find((v) => v.id === watch?.vendorId));
   const related = useStore((s) => selectStorefrontWatches(s).filter((w) => w.vendorId === watch?.vendorId && w.id !== id).slice(0, 3));
-  const [view, setView] = useState<ArtView>('dial');
+  const [view, setView] = useState<Angle>('front');
   const [strapId, setStrapId] = useState(watch?.straps[0]?.id ?? '');
   const [dialId, setDialId] = useState(watch?.dials[0]?.id ?? '');
   const stage = useRef<HTMLDivElement>(null);
@@ -52,7 +54,7 @@ export function ProductDetail({ id }: { id: string }) {
   const dial = watch.dials.find((d) => d.id === dialId) ?? watch.dials[0];
 
   const onMove = (e: React.PointerEvent) => {
-    if (view !== 'dial' || !isFinePointer() || prefersReducedMotion() || !zoom.current) return;
+    if (!isFinePointer() || prefersReducedMotion() || !zoom.current) return;
     const r = e.currentTarget.getBoundingClientRect();
     zoom.current.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
   };
@@ -91,24 +93,22 @@ export function ProductDetail({ id }: { id: string }) {
         <div className="gallery">
           <div
             ref={stage}
-            className={cx('gallery__stage', view === 'dial' && 'is-zoomable')}
+            className={cx('gallery__stage', 'is-zoomable')}
             data-morph
             style={{ viewTransitionName: MORPH_NAME }}
-            data-cursor={view === 'dial' ? 'Inspect' : undefined}
+            data-cursor="Inspect"
             onPointerMove={onMove}
           >
             <div ref={zoom} className="gallery__zoom">
-              <WatchMedia
+              <WatchPhoto
                 key={view}
-                watch={watch}
-                image={watch.image}
-                view={view}
-                dial={dial.color}
-                strap={strap.color}
-                brand={vendor?.name.split(' ')[0]}
-                live={view !== 'wrist'}
-                alt={`${watch.title}, ${VIEWS.find((v) => v.id === view)?.label} view, ${dial.label} dial on ${strap.label}`}
-                className="gallery__art"
+                watch={view === 'front' ? watch : { ...watch, image: undefined }}
+                angle={view}
+                hires
+                priority
+                sizes="(max-width: 900px) 92vw, 55vw"
+                className="gallery__photo"
+                alt={`,  photograph`}
               />
             </div>
             {watch.drop && available && <span className="drop-tag drop-tag--lg">{watch.drop}</span>}
@@ -123,7 +123,7 @@ export function ProductDetail({ id }: { id: string }) {
                 className={cx('thumb', view === v.id && 'is-active')}
                 onClick={() => setView(v.id)}
               >
-                <WatchMedia watch={watch} view={v.id} dial={dial.color} strap={strap.color} alt="" />
+                <WatchPhoto watch={v.id === 'front' ? watch : { ...watch, image: undefined }} angle={v.id} ratio="1 / 1" sizes="120px" alt="" />
                 <span>{v.label}</span>
               </button>
             ))}

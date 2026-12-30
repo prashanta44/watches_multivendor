@@ -99,3 +99,84 @@ test('bag drawer traps focus and closes on Escape', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('.drawer-root')).not.toHaveClass(/is-open/);
 });
+
+/* ---------------- Photography, hero orbit, cursor, reduced motion ---------------- */
+
+/** Scroll the whole page so every lazy image loads, then report any image that has not decoded. */
+async function brokenImages(page: Page) {
+  await page.evaluate(async () => {
+    const step = innerHeight * 0.8;
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    scrollTo(0, 0);
+    // Lazy images that never enter the viewport (sideways rail, touch-hidden alt angles) must still decode.
+    document.querySelectorAll('img').forEach((i) => (i.loading = 'eager'));
+  });
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 });
+  return page.evaluate(() => [...document.images].filter((i) => i.naturalWidth === 0).map((i) => i.currentSrc || i.src));
+}
+
+test('every image loads: real photos, no SVG artwork, no broken frames', async ({ page }) => {
+  const failed: string[] = [];
+  page.on('response', (r) => {
+    if (r.request().resourceType() === 'image' && r.status() >= 400) failed.push(r.url());
+  });
+  await fresh(page);
+  expect(await brokenImages(page)).toEqual([]);
+  await expect(page.locator('.photo--empty')).toHaveCount(0);
+  // No procedural watch illustrations remain (UI icons are the only SVGs).
+  await expect(page.locator('main svg:not(.icon)')).toHaveCount(0);
+  await page.locator('.card__link').first().click();
+  await expect(page.locator('.gallery__stage img')).toBeVisible();
+  expect(await brokenImages(page)).toEqual([]);
+  expect(failed).toEqual([]);
+});
+
+test('hero angle switcher changes the photo and the caption', async ({ page }) => {
+  await fresh(page);
+  const tabs = page.getByRole('tablist', { name: 'Showcase angle' }).getByRole('tab');
+  await expect(tabs).toHaveText(['Front', '3/4', 'Caseback', 'Strap']);
+  const caption = page.locator('.showcase__caption');
+  const before = await caption.textContent();
+  await tabs.nth(2).click();
+  await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+  await expect(caption).not.toHaveText(before ?? '');
+  await expect(page.locator('.showcase__photo.is-active img')).toHaveCount(1);
+});
+
+test('desktop: pointer orbit tilts the hero and the cursor takes context labels', async ({ page, isMobile }, info) => {
+  test.skip(info.project.name !== 'desktop' || !!isMobile, 'fine-pointer only');
+  await fresh(page);
+  const stage = page.locator('.showcase__stage');
+  await expect(stage).toHaveAttribute('data-orbit', 'on');
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.15, { steps: 8 });
+  await expect.poll(async () => stage.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--ry')) || 0)).toBeGreaterThan(3);
+  await expect(page.locator('.cursor')).toHaveAttribute('data-state', 'label');
+  await expect(page.locator('.cursor__label')).toHaveText('Orbit');
+  // Cursor hides over inputs.
+  await page.locator('#collection').scrollIntoViewIfNeeded();
+  const search = page.locator('.catalog select').first();
+  if (await search.count()) {
+    await search.hover();
+    await expect(page.locator('.cursor')).toHaveAttribute('data-state', 'hidden');
+  }
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('sections render statically and the orbit stays off', async ({ page }) => {
+    await fresh(page);
+    await expect(page.locator('.showcase__stage')).not.toHaveAttribute('data-orbit', 'on');
+    await expect(page.locator('.reveal-line').first()).toBeVisible();
+    // Pinned sections collapse to normal flow: no sticky calibre or heritage panels.
+    expect(await page.locator('.caliber__sticky').evaluate((el) => getComputedStyle(el).position)).toBe('static');
+    expect(await page.locator('.hvm__sticky').evaluate((el) => getComputedStyle(el).position)).not.toBe('sticky');
+    // Both calibre panels are readable.
+    await expect(page.locator('.caliber__panel')).toHaveCount(2);
+    expect(await page.locator('.caliber__panel--sizing').evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
+    await noHorizontalOverflow(page);
+  });
+});

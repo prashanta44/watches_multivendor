@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../components/common';
-import { WatchArt } from '../components/WatchArt';
+import { WatchPhoto } from '../components/Photo';
 import { DIAL_PRESETS, STRAP_PRESETS } from '../data/seed';
 import { CATEGORIES, COMPLICATIONS, MOVEMENTS, type Category, type Complication, type Movement, type Watch } from '../data/types';
 import { cx, slugify } from '../lib/format';
@@ -222,7 +222,7 @@ export function WatchForm({ initial, onClose }: { initial: Watch | null; onClose
               ))}
             </select>
           </F>
-          <F label="Complication (drives the artwork)" id="wf-complication">
+          <F label="Complication" id="wf-complication">
             <select id="wf-complication" className="input" value={d.complication} onChange={(e) => set('complication', e.target.value as Complication)}>
               {COMPLICATIONS.map((m) => (
                 <option key={m}>{m}</option>
@@ -286,16 +286,16 @@ export function WatchForm({ initial, onClose }: { initial: Watch | null; onClose
             {shownImage && !previewBroken ? (
               <img src={shownImage} alt="Uploaded watch preview" onError={() => setPreviewBroken(true)} />
             ) : (
-              <WatchArt
-                watch={{ caseMm: d.caseMm || 38, lugToLugMm: d.lugToLugMm || 45, complication: d.complication, category: d.category, movement: d.movement }}
-                dial={dialSw[0]?.color ?? '#efe7d8'}
-                strap={strapSw[0]?.color ?? '#5a3a24'}
-                brand={vendors.find((v) => v.id === (lockedVendor ?? d.vendorId))?.name.split(' ')[0]}
-                title="Generated preview"
+              <WatchPhoto
+                watch={{ id: initial?.id ?? '__new__', category: d.category, title: d.title || 'New watch' }}
+                ratio="1 / 1"
+                sizes="320px"
+                alt={`Default ${d.category} photograph used until you add your own`}
               />
             )}
           </div>
-          {previewBroken && <p className="field__error">That image didn’t load, so the storefront will show the generated artwork instead.</p>}
+          {!shownImage && <p className="muted small">No photo yet. The storefront uses the default {d.category} photograph until you add one.</p>}
+          {previewBroken && <p className="field__error">That image didn’t load, so the storefront will use the default {d.category} photograph instead.</p>}
           <F label="Image URL" id="wf-image" error={errors.image}>
             <input
               id="wf-image"

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Icon, VendorBadge } from '../components/common';
-import { WatchMedia } from '../components/WatchArt';
+import { WatchPhoto } from '../components/Photo';
 import { cx, formatINR } from '../lib/format';
 import { useFocusTrap } from '../lib/motion';
 import { computeTotals, FREE_SHIPPING_THRESHOLD, groupBag, PROMO } from '../lib/pricing';
@@ -63,7 +63,7 @@ export function BagDrawer({ open, onClose }: { open: boolean; onClose: () => voi
                       return (
                         <li key={l.key} className={cx('bag-line', out && 'is-out')}>
                           <div className="bag-line__media">
-                            <WatchMedia watch={l.watch} image={l.watch.image} dial={dial?.color ?? '#ccc'} strap={strap?.color ?? '#555'} alt="" />
+                            <WatchPhoto watch={l.watch} ratio="1 / 1" sizes="72px" alt="" />
                           </div>
                           <div className="bag-line__info">
                             <p className="bag-line__title">{l.watch.title}</p>

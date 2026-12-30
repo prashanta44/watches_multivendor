@@ -163,6 +163,136 @@ export function useScrollProgress(ref: RefObject<HTMLElement | null>, onProgress
 }
 
 /* ------------------------------------------------------------------ */
+/* Pointer orbit: lerped 3D tilt for layered showcases                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Tracks the pointer over `zone` and eases toward it every frame, writing CSS
+ * variables on `target`:
+ *   --px / --py  pointer position in -1..1 (lerped)
+ *   --rx / --ry  tilt in degrees
+ *   --gx / --gy  specular highlight position in % (follows the pointer)
+ * It is disabled on coarse pointers and under reduced motion, where the CSS
+ * defaults keep everything flat.
+ */
+export function useOrbit(
+  zone: RefObject<HTMLElement | null>,
+  target: RefObject<HTMLElement | null>,
+  { maxX = 9, maxY = 13, ease = 0.085 }: { maxX?: number; maxY?: number; ease?: number } = {},
+) {
+  useEffect(() => {
+    const z = zone.current;
+    const t = target.current;
+    if (!z || !t || !isFinePointer() || prefersReducedMotion()) return;
+    let tx = 0,
+      ty = 0,
+      cx = 0,
+      cy = 0,
+      raf = 0,
+      active = false;
+    const write = () => {
+      t.style.setProperty('--px', cx.toFixed(4));
+      t.style.setProperty('--py', cy.toFixed(4));
+      t.style.setProperty('--rx', `${(-cy * maxX).toFixed(2)}deg`);
+      t.style.setProperty('--ry', `${(cx * maxY).toFixed(2)}deg`);
+      t.style.setProperty('--gx', `${(50 + cx * 45).toFixed(1)}%`);
+      t.style.setProperty('--gy', `${(50 + cy * 45).toFixed(1)}%`);
+    };
+    const loop = () => {
+      cx += (tx - cx) * ease;
+      cy += (ty - cy) * ease;
+      write();
+      raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.0005 || active ? requestAnimationFrame(loop) : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = t.getBoundingClientRect();
+      tx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 1.4)));
+      ty = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 1.4)));
+      active = true;
+      kick();
+    };
+    const leave = () => {
+      tx = ty = 0;
+      active = false;
+      kick();
+    };
+    t.dataset.orbit = 'on';
+    z.addEventListener('pointermove', move);
+    z.addEventListener('pointerleave', leave);
+    return () => {
+      z.removeEventListener('pointermove', move);
+      z.removeEventListener('pointerleave', leave);
+      cancelAnimationFrame(raf);
+      delete t.dataset.orbit;
+    };
+  }, [zone, target, maxX, maxY, ease]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Velocity: smoothed delta-per-frame of any scalar (scroll progress) */
+/* ------------------------------------------------------------------ */
+
+export function createVelocity(decay = 0.86) {
+  let last: number | null = null;
+  let v = 0;
+  return {
+    push(value: number) {
+      if (last !== null) v = v * decay + (value - last) * (1 - decay);
+      last = value;
+      return v;
+    },
+    decay() {
+      v *= decay;
+      return v;
+    },
+    get value() {
+      return v;
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Count-up on first view                                             */
+/* ------------------------------------------------------------------ */
+
+export function useCountUp(ref: RefObject<HTMLElement | null>, to: number, { duration = 1400, format = (n: number) => String(Math.round(n)) } = {}) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      el.textContent = format(to);
+      return;
+    }
+    el.textContent = format(0);
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const t0 = performance.now();
+        const step = (now: number) => {
+          const k = Math.min(1, (now - t0) / duration);
+          el.textContent = format(to * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, to, duration]);
+}
+
+/* ------------------------------------------------------------------ */
 /* Magnetic CTA (fine pointers only)                                  */
 /* ------------------------------------------------------------------ */
 
@@ -210,7 +340,7 @@ export function flyToBag(source: Element | null) {
   const ghost = document.createElement('div');
   ghost.className = 'fly-ghost';
   ghost.setAttribute('aria-hidden', 'true');
-  const art = source.querySelector('svg, img')?.cloneNode(true);
+  const art = source.querySelector('img')?.cloneNode(true);
   if (art) ghost.appendChild(art);
   ghost.style.width = ghost.style.height = `${size}px`;
   document.body.appendChild(ghost);
