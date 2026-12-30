@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Horae Collective — independent watch ateliers, one unisex marketplace. Demo prototype." />
+    <meta name="theme-color" content="#efe7da" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23b08d57'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23f6efe3'/%3E%3Cpath d='M32 32V16M32 32l10 6' stroke='%232a2623' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>Horae Collective — Independent Watch Ateliers</title>
+    <script>
+      // Apply persisted theme before paint to avoid a flash.
+      try {
+        var s = JSON.parse(localStorage.getItem('horae:v1') || '{}');
+        if (s.theme === 'night' || s.theme === 'day') document.documentElement.dataset.theme = s.theme;
+        else if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'night';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
